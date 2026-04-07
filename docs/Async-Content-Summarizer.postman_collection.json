@@ -1,0 +1,276 @@
+{
+  "info": {
+    "_postman_id": "c5b2d95b-7ba8-4d53-8d5b-5c72f0e9f4f1",
+    "name": "Async Content Summarizer API",
+    "description": "Postman collection for Gin-based async summarizer (submit -> status -> result), based on codebase and PLAN.md flow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jobId",
+      "value": ""
+    },
+    {
+      "key": "sampleText",
+      "value": "Swiggy provides food delivery services and this sample text is used to validate asynchronous summarization APIs."
+    },
+    {
+      "key": "sampleUrl",
+      "value": "https://example.com/article"
+    }
+  ],
+  "item": [
+    {
+      "name": "1) Submit Text",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"{{sampleText}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submit"
+          ]
+        },
+        "description": "Submit raw text for async summarization. Stores `job_id` into `jobId` variable."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 202', function () {",
+              "  pm.response.to.have.status(202);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "pm.test('job_id exists', function () {",
+              "  pm.expect(json.job_id).to.be.a('string').and.not.empty;",
+              "});",
+              "",
+              "pm.collectionVariables.set('jobId', json.job_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2) Get Status by jobId",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/status/{{jobId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "status",
+            "{{jobId}}"
+          ]
+        },
+        "description": "Check status of submitted job."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "pm.test('status is valid', function () {",
+              "  pm.expect(['queued', 'processing', 'completed', 'failed']).to.include(json.status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3) Get Result by jobId",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/result/{{jobId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "result",
+            "{{jobId}}"
+          ]
+        },
+        "description": "Get summary result for completed job."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is one of expected states', function () {",
+              "  pm.expect([200, 409, 422, 404]).to.include(pm.response.code);",
+              "});",
+              "",
+              "if (pm.response.code === 200) {",
+              "  const json = pm.response.json();",
+              "  pm.test('summary exists', function () {",
+              "    pm.expect(json.summary).to.be.a('string').and.not.empty;",
+              "  });",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4) Submit URL",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{sampleUrl}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submit"
+          ]
+        },
+        "description": "Submit URL for async summarization. Stores returned `job_id` into `jobId`."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 202', function () {",
+              "  pm.response.to.have.status(202);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "pm.test('job_id exists', function () {",
+              "  pm.expect(json.job_id).to.be.a('string').and.not.empty;",
+              "});",
+              "",
+              "pm.collectionVariables.set('jobId', json.job_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5) Cache Validation (Submit Same Text)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"text\": \"{{sampleText}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/submit",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "submit"
+          ]
+        },
+        "description": "Re-submit same text to hit Redis cache path; returned status may be `completed`."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status code is 202', function () {",
+              "  pm.response.to.have.status(202);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('jobId', json.job_id);",
+              "pm.test('status is queued or completed', function () {",
+              "  pm.expect(['queued', 'completed']).to.include(json.status);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
